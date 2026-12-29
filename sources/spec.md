@@ -185,12 +185,12 @@ Two or more matching engines feed this aggregated book. The contributing matchin
 
 On the midpoint feed, every price under this ID uses midpoint method `6`. This section does not state the thresholds of the filters.
 
-- **Mids.** The mid of a book is `(best_bid + best_ask) / 2` from the top of book of its engine. Blocksize does not check whether a book is crossed or locked, so this section defines the mid of every book, as method `6` permits.
-- **Quality Flags.** Bit 1 (one-sided) and bit 2 (crossed-or-locked) are always `0`. The price does not use a book that has no bid or no ask. Blocksize does not report a crossed book.
+- **Mids.** The mid of a book is `(best_bid + best_ask) / 2` from the top of book of its engine, as in the method `6` default. The publisher receives the aggregated price and not the books, so it cannot see if a book that the price uses is crossed or locked. The price does not leave out such a book. So this section defines the mid of every book, as method `6` permits, to state bit 2.
+- **Quality Flags.** Bit 1 (one-sided) is always `0`, because the price does not use a book that has no bid or no ask. Bit 2 (crossed-or-locked) is always `0`, because the publisher cannot see a crossed or locked book. A subscriber cannot tell from a price that a crossed or locked book fed it.
 - **Weights.** The weight of a book is `bid_qty + ask_qty` at its top of book.
 - **Books left out.** The price leaves out a book whose newest quote is too old, compared with the newest quote of any engine for the instrument. It leaves out a book whose mid is far from the mid of the leading engine, and then leaves out that engine for a period. The leading engine is the engine with the largest sum of top-of-book quantities over a recent period. If no book remains, the publisher does not send a price.
 - **One engine.** Some instruments have one engine that feeds them. A price of another instrument comes from one engine when the filters leave out the other books.
-- **Input Timestamp** is the same time as `Source Timestamp`. When that time is unavailable, `Input Timestamp` is `0` and the publisher sets bit 0 (stale).
+- **Input Timestamp** is the same time as `Source Timestamp`: the time Blocksize received the newest input quote for the instrument. That quote can come from a book that the filters leave out. `Input Timestamp` is then later than the newest book state that the price uses, as method `6` permits. When that time is unavailable, the publisher does not send a price.
 - **InstrumentDefinition.** `Market Model` is `0` (Unknown).
 
 ### ID `15` is the Blocksize Real-Time VWAP
@@ -205,7 +205,7 @@ Blocksize combines the trades of two or more spot matching engines into one VWAP
 - **Carry-over.** Blocksize computes a price only when it receives a trade for the instrument, and the publisher sends each price once. It does not send a price again without a new trade. So `Volume` is never `0`, and the publisher does not set the `synthetic` bit.
 - **One engine.** A price comes from one engine when the window has trades of one engine only. Some instruments have trades of one engine only.
 - **Input Timestamp** is the latest venue timestamp among the trades that the price uses. The engines do not share one clock, so a subscriber cannot check the window against the venue timestamps of the trades. The publisher does not send a price without that timestamp.
-- **Compute Timestamp** is never earlier than `Input Timestamp`. When the venue clock is ahead of Blocksize's clock, the publisher sends `Input Timestamp` as `Compute Timestamp`. `Compute − Input` is then `0`, and it does not show the processing lag.
+- **Compute Timestamp** is when Blocksize computed the price, on Blocksize's clock. `Input Timestamp` is on a venue clock. When that venue clock is ahead of Blocksize's clock, `Compute − Input` is negative, and it does not show the processing lag.
 - **InstrumentDefinition.** `Market Model` is `0` (Unknown), because the engines include CLOB and AMM engines. `Tick Size` is `0`.
 
 ### ID `16` is the Blocksize aggregated DEX book
